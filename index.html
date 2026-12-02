@@ -1,0 +1,722 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ma Vie 3D — Une vie à construire</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#8fd5ff;color:white;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.card{background:#14243beF;border:1px solid #7189a7;border-radius:13px;padding:9px 12px;box-shadow:0 4px 14px #18334c44;font-size:13px}
+#stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#stats .card{padding:9px}
+#title{font-weight:900;font-size:15px}
+#location{position:fixed;top:95px;left:50%;transform:translateX(-50%);background:#15263bea;border:1px solid #94b5d8;border-radius:12px;padding:9px 14px;font-weight:bold;font-size:13px;white-space:nowrap;pointer-events:none}
+#quest{position:fixed;top:105px;left:10px;max-width:180px;background:#17263be8;border:1px solid #7086a3;border-radius:12px;padding:10px;font-size:11px;line-height:1.8;pointer-events:none}
+#tip{position:fixed;bottom:115px;left:50%;transform:translateX(-50%);background:#14243bea;border:1px solid #8199b8;border-radius:12px;padding:9px 13px;text-align:center;width:max-content;max-width:85%;font-size:12px;pointer-events:none}
+#bottom{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+#bottom>*{pointer-events:auto}
+button{border:1px solid #637b99;border-radius:12px;padding:10px;background:#1a2e49;color:white;font-weight:bold;font-size:13px;cursor:pointer}
+button:active{transform:scale(.97)}
+#actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:65%}
+#actions button{background:#f4c85c;color:#243148;border:0;box-shadow:0 3px 8px #0003}
+#joystick{width:128px;height:128px;position:relative;flex-shrink:0;border-radius:50%;background:#10243a88;border:2px solid #e8f4ff99;box-shadow:0 4px 18px #0003;touch-action:none;user-select:none}
+#joyknob{width:54px;height:54px;position:absolute;left:35px;top:35px;border-radius:50%;background:linear-gradient(145deg,#ffffff,#c5d8ed);border:3px solid #7895b6;box-shadow:0 3px 10px #0005;pointer-events:none}
+#joyknob:after{content:"";position:absolute;inset:11px;border-radius:50%;background:#4f78a3}
+#modal{position:fixed;inset:0;background:#081324a8;display:none;align-items:center;justify-content:center;padding:15px;z-index:5;backdrop-filter:blur(4px)}
+#modal.open{display:flex}
+#box{width:min(440px,100%);max-height:82vh;overflow:auto;background:linear-gradient(150deg,#203752,#111e32);border:1px solid #8da6c4;border-radius:20px;padding:20px;box-shadow:0 14px 45px #0008}
+#box h2{margin:0 0 8px;font-size:22px}
+#box p{color:#d8e6f5;line-height:1.5}
+#choices{display:grid;gap:8px}
+#choices button{background:#f4c85c;color:#1c2b40;border:0;text-align:left;padding:13px}
+#choices button:disabled{opacity:.4}
+#close{width:100%;margin-top:12px;background:#354b65;color:white}
+#toast{display:none;position:fixed;z-index:10;top:145px;left:50%;transform:translateX(-50%);padding:11px 16px;border-radius:12px;background:#fff9e9;color:#1c2b40;font-weight:bold;max-width:90%;text-align:center;box-shadow:0 5px 20px #0003}
+#minimap{position:fixed;right:10px;top:100px;width:105px;height:105px;border:2px solid #d5e7f8;border-radius:12px;background:#17283dcc;overflow:hidden;pointer-events:none}
+#mapcanvas{width:100%;height:100%}
+@media(max-width:600px){
+ .card{font-size:11px;padding:7px}
+ #stats .card{padding:7px}
+ #title{font-size:12px}
+ #location{top:105px;font-size:11px}
+ #quest{top:147px;max-width:142px;font-size:10px}
+ #minimap{top:145px;width:78px;height:78px}
+ #tip{bottom:111px;font-size:11px}
+ #joystick{width:116px;height:116px}
+ #joyknob{left:31px;top:31px}
+ #actions{max-width:58%}
+ #actions button{font-size:10px;padding:9px 7px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="top">
+  <div class="card">
+    <div id="title">🌆 MA VIE 3D</div>
+    <div>Niveau <b id="level">1</b> · <span id="xp">0</span> XP</div>
+  </div>
+  <div id="stats">
+    <div class="card">💰 <b id="money">500 €</b></div>
+    <div class="card">⚡ <b id="energy">100%</b></div>
+    <div class="card">😊 <b id="mood">100%</b></div>
+  </div>
+</div>
+
+<div id="location">📍 Centre-ville</div>
+<div id="quest">
+  <b>📋 TA VIE</b><br>
+  💼 Trouve du travail<br>
+  🏠 Achète une maison<br>
+  🛍️ Fais du shopping<br>
+  ⚽ Va au stade<br>
+  🧑 Rencontre les habitants
+</div>
+
+<div id="minimap"><canvas id="mapcanvas" width="160" height="160"></canvas></div>
+<div id="tip">Utilise le joystick pour explorer la ville.</div>
+
+<div id="bottom">
+  <div id="joystick"><div id="joyknob"></div></div>
+  <div id="actions">
+    <button id="act">🤝 Interagir</button>
+    <button id="phone">📱 Téléphone</button>
+    <button id="look">👕 Style</button>
+  </div>
+</div>
+
+<div id="modal">
+  <div id="box">
+    <h2 id="mtitle">Lieu</h2>
+    <p id="mdesc"></p>
+    <div id="choices"></div>
+    <button id="close">Retour dans la ville</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){
+ $('tip').textContent='Connexion nécessaire pour charger le moteur 3D. Recharge la page.';
+ return;
+}
+
+// ================= DONNÉES DU JEU =================
+const SAVE='ma_vie_3d_ambiance_v2';
+let state={
+ money:500,energy:100,mood:100,xp:0,level:1,
+ houses:0,owned:false,items:[],matches:0,days:1,
+ outfit:0,job:0,car:false
+};
+let player={x:0,z:13};
+let near=null,nearestNPC=null,dialogOpen=false;
+const keys={};
+let toastTimer;
+let clock=10;
+let elapsed=0;
+
+function fmt(n){return Math.floor(n).toLocaleString('fr-FR')+' €'}
+function updateUI(){
+ $('money').textContent=fmt(state.money);
+ $('energy').textContent=Math.round(state.energy)+'%';
+ $('mood').textContent=Math.round(state.mood)+'%';
+ $('level').textContent=state.level;
+ $('xp').textContent=state.xp;
+}
+function say(s){
+ const t=$('toast');t.textContent=s;t.style.display='block';
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>t.style.display='none',2400);
+}
+function gainXP(n){
+ state.xp+=n;
+ while(state.xp>=state.level*100){
+  state.xp-=state.level*100;
+  state.level++;
+  const bonus=state.level*100;
+  state.money+=bonus;
+  say('🎉 Niveau '+state.level+' ! Bonus : '+fmt(bonus));
+ }
+ updateUI();
+}
+function pay(n){
+ if(state.money<n){say('💸 Il te manque de l’argent !');return false}
+ state.money-=n;updateUI();return true;
+}
+function save(){
+ try{
+  localStorage.setItem(SAVE,JSON.stringify({state,player,clock}));
+ }catch(e){}
+}
+function load(){
+ try{
+  const s=JSON.parse(localStorage.getItem(SAVE)||'null');
+  if(s&&s.state&&typeof s.state.money==='number'){
+   state={...state,...s.state};
+   player=s.player||player;clock=s.clock||10;
+  }
+ }catch(e){}
+}
+load();updateUI();
+
+// ================= MOTEUR 3D ET LUMIÈRE =================
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9edbff);
+scene.fog=new THREE.Fog(0x9edbff,90,220);
+
+const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,350);
+camera.position.set(0,20,29);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
+$('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x59744a,2.1));
+const sun=new THREE.DirectionalLight(0xfff0ce,2.4);
+sun.position.set(-35,55,35);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-80;
+sun.shadow.camera.right=80;
+sun.shadow.camera.top=80;
+sun.shadow.camera.bottom=-80;
+scene.add(sun);
+
+function material(color,roughness=1){
+ return new THREE.MeshStandardMaterial({color,roughness});
+}
+const grass=material(0x6bb75c),road=material(0x525d6b);
+const pavement=material(0xc9c2b1),white=material(0xfaf4e5);
+const dark=material(0x26374d);
+
+function cube(x,y,z,w,h,d,color,cast=true){
+ const o=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  typeof color==='number'?material(color):color
+ );
+ o.position.set(x,y+h/2,z);
+ o.castShadow=cast;o.receiveShadow=true;
+ scene.add(o);return o;
+}
+function flat(x,z,w,d,color,y=0){
+ const o=new THREE.Mesh(
+  new THREE.BoxGeometry(w,.12,d),
+  typeof color==='number'?material(color):color
+ );
+ o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o;
+}
+
+// ================= GRANDE VILLE =================
+flat(0,0,200,200,grass,-.12);
+
+// Routes, carrefours et trottoirs
+for(let r=-84;r<=84;r+=24){
+ flat(r,0,9,200,road,.0);
+ flat(r-5.3,0,1.5,200,pavement,.05);
+ flat(r+5.3,0,1.5,200,pavement,.05);
+ flat(0,r,200,9,road,.01);
+ flat(0,r-5.3,200,1.5,pavement,.05);
+ flat(0,r+5.3,200,1.5,pavement,.05);
+ for(let z=-94;z<96;z+=8)cube(r,.08,z,.14,.025,2.5,white,false);
+ for(let x=-94;x<96;x+=8)cube(x,.08,r,2.5,.025,.14,white,false);
+}
+
+// Arbres détaillés
+function tree(x,z,scale=1){
+ cube(x,.1,z,.45*scale,2*scale,.45*scale,0x76513a,false);
+ const leaves=new THREE.Mesh(new THREE.SphereGeometry(1.25*scale,10,8),material(0x258347));
+ leaves.position.set(x,2.3*scale,z);leaves.castShadow=true;scene.add(leaves);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(.85*scale,10,8),material(0x48ae58));
+ crown.position.set(x-.45*scale,2.8*scale,z-.15*scale);scene.add(crown);
+}
+for(let x=-90;x<=90;x+=12){
+ for(let z=-90;z<=90;z+=12){
+  const roadX=Math.abs(((x%24)+24)%24)<6;
+  const roadZ=Math.abs(((z%24)+24)%24)<6;
+  if(!roadX&&!roadZ&&Math.random()>.35)
+   tree(x+(Math.random()-.5)*3,z+(Math.random()-.5)*3,.7+Math.random()*.5);
+ }
+}
+
+// Bâtiments et zones interactives
+const places=[],colliders=[];
+function signSprite(text){
+ const c=document.createElement('canvas');c.width=512;c.height=100;
+ const a=c.getContext('2d');
+ a.fillStyle='#193452';a.fillRect(0,0,512,100);
+ a.strokeStyle='#ffffff';a.lineWidth=7;a.strokeRect(4,4,504,92);
+ a.font='bold 34px Arial';a.textAlign='center';a.textBaseline='middle';
+ a.fillStyle='#ffffff';a.fillText(text,256,50,490);
+ const tex=new THREE.CanvasTexture(c);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));
+ sp.scale.set(10,2,1);return sp;
+}
+function building(id,name,x,z,w,d,color,emoji){
+ const h=4.5+Math.random()*2;
+ cube(x,0,z,w,h,d,color);
+ cube(x,h,z,w+.4,.35,d+.4,0xe5ddcb);
+ // fenêtres en façade
+ for(let xx=x-w/2+1;xx<x+w/2-.4;xx+=2.1){
+  cube(xx,1.8,z+d/2+.07,.95,1.15,.09,0x9fdef7,false);
+  cube(xx,1.8,z+d/2+.13,.07,1.2,.06,0xf5f2e7,false);
+  cube(xx,1.8,z+d/2+.16,.95,.07,.06,0xf5f2e7,false);
+ }
+ cube(x,.95,z+d/2+.16,1.3,1.9,.2,0x6b4937,false);
+ const sign=signSprite(emoji+' '+name.toUpperCase());
+ sign.position.set(x,h+1.6,z+d/2+.3);scene.add(sign);
+ const p={id,name,x,z,w,d,emoji};
+ places.push(p);colliders.push({x,z,w,d,place:p});
+}
+building('office','Bureau',-48,-48,13,9,0x839db9,'💼');
+building('agency','Agence immobilière',0,-48,14,9,0xd7c8a9,'🏠');
+building('shop','Magasin de vêtements',48,-48,13,9,0xd98479,'🛍️');
+building('market','Supermarché',-48,0,14,10,0x4a9d77,'🛒');
+building('stadium','Stade de foot',48,0,17,15,0x428e59,'⚽');
+building('gym','Salle de sport',-48,48,13,9,0xe0a14d,'🏋️');
+building('cafe','Café',0,48,12,9,0xa66e4d,'☕');
+building('cinema','Cinéma',48,48,13,9,0x785aa6,'🎬');
+building('home','Maison à vendre',0,0,12,10,0xc68b55,'🏡');
+building('hospital','Hôpital',-72,-72,13,9,0xf1f0eb,'🏥');
+building('school','École',-24,-72,13,9,0xe1b75c,'🏫');
+building('police','Commissariat',24,-72,13,9,0x5d81ad,'🚓');
+building('restaurant','Restaurant',72,-48,13,9,0xc86c43,'🍕');
+building('park','Parc',-72,24,12,9,0x56a65a,'🌳');
+building('garage','Garage auto',72,24,13,9,0x65727d,'🚗');
+building('library','Bibliothèque',72,72,13,9,0x9b85bc,'📚');
+
+// Bancs et lampadaires
+for(let i=0;i<35;i++){
+ const x=(Math.random()-.5)*170,z=(Math.random()-.5)*170;
+ if(Math.abs(x%24)<6||Math.abs(z%24)<6)continue;
+ cube(x,.1,z,1.7,.25,.5,0x855b3b,false);
+}
+for(let x=-84;x<=84;x+=24){
+ for(let z=-84;z<=84;z+=24){
+  cube(x+6,.1,z+6,.18,2.4,.18,0x344351,false);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),material(0xffe6a3));
+  lamp.position.set(x+6,2.55,z+6);scene.add(lamp);
+ }
+}
+
+// Terrain de football
+flat(48,0,12,10,0x239c4b,.08);
+cube(48,.15,0,.08,.03,10,white,false);
+cube(48,.15,-5,12,.03,.08,white,false);
+cube(48,.15,5,12,.03,.08,white,false);
+const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(1.3,.04,5,32),white);
+centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(48,.17,0);scene.add(centerCircle);
+
+// Voitures stationnées
+function car(x,z,color){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.7,3.8),material(color));
+ body.position.y=.65;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.65,1.8),material(0xa6d7ef));
+ roof.position.set(0,1.22,-.1);g.add(roof);
+ for(const xw of [-1,1])for(const zw of [-1.25,1.25]){
+  const wheel=new THREE.Mesh(new THREE.BoxGeometry(.25,.55,.7),material(0x22252c));
+  wheel.position.set(xw,.4,zw);g.add(wheel);
+ }
+ g.position.set(x,0,z);scene.add(g);
+}
+car(-24,-17,0xd14f4f);car(24,18,0x347bd1);car(72,3,0xe8c75c);
+car(-72,18,0xeeeeee);car(24,66,0x37a477);
+
+// ================= PERSONNAGE ANIMÉ =================
+const playerGroup=new THREE.Group();scene.add(playerGroup);
+const bodyParts={};
+function part(parent,name,x,y,z,w,h,d,color){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+ parent.add(m);if(name)bodyParts[name]=m;return m;
+}
+function makePlayer(){
+ while(playerGroup.children.length)playerGroup.remove(playerGroup.children[0]);
+ Object.keys(bodyParts).forEach(k=>delete bodyParts[k]);
+ const shirt=[0x347bd1,0xd34c4c,0x32a57a,0x9b70cf][state.outfit%4];
+ // jambes articulées
+ const legL=new THREE.Group();legL.position.set(-.16,.65,0);playerGroup.add(legL);
+ part(legL,'legL',0,-.27,0,.19,.58,.22,0x26374d);
+ part(legL,'shoeL',0,-.58,.07,.24,.13,.34,0xf0f0f0);
+ const legR=new THREE.Group();legR.position.set(.16,.65,0);playerGroup.add(legR);
+ part(legR,'legR',0,-.27,0,.19,.58,.22,0x26374d);
+ part(legR,'shoeR',0,-.58,.07,.24,.13,.34,0xf0f0f0);
+ bodyParts.legPivotL=legL;bodyParts.legPivotR=legR;
+ // torse
+ const torso=new THREE.Group();torso.position.y=.9;playerGroup.add(torso);
+ part(torso,'shirt',0,.28,0,.54,.66,.32,shirt);
+ part(torso,'neck',0,.67,0,.17,.18,.17,0xe8b18c);
+ const head=new THREE.Group();head.position.set(0,.87,0);torso.add(head);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.28,14,12),material(0xe8b18c));
+ face.scale.set(1,.95,.8);face.castShadow=true;head.add(face);
+ part(head,'hair',0,.16,-.035,.52,.2,.39,0x503225);
+ part(head,'eyeL',-.095,.015,.22,.045,.045,.025,0x252525);
+ part(head,'eyeR',.095,.015,.22,.045,.045,.025,0x252525);
+ bodyParts.torso=torso;bodyParts.head=head;
+ // bras articulés
+ const armL=new THREE.Group();armL.position.set(-.36,.52,0);torso.add(armL);
+ part(armL,'armL',0,-.23,0,.17,.48,.18,shirt);
+ part(armL,'handL',0,-.48,.02,.17,.16,.17,0xe8b18c);
+ const armR=new THREE.Group();armR.position.set(.36,.52,0);torso.add(armR);
+ part(armR,'armR',0,-.23,0,.17,.48,.18,shirt);
+ part(armR,'handR',0,-.48,.02,.17,.16,.17,0xe8b18c);
+ bodyParts.armPivotL=armL;bodyParts.armPivotR=armR;
+}
+makePlayer();
+playerGroup.position.set(player.x,0,player.z);
+let direction=0,walking=false,walkTime=0;
+
+// ================= HABITANTS QUI BOUGENT =================
+const npcs=[];
+const phrases=[
+"Salut ! Belle journée, non ?",
+"Je cherche un bon restaurant.",
+"Tu as vu le match hier soir ?",
+"Un jour, je serai millionnaire !",
+"Il paraît qu'il y a des promos au magasin.",
+"Moi, je suis juste venu me promener.",
+"Tu connais une bonne agence immobilière ?",
+"Quelqu'un a vu mes clés ?",
+"J'ai envie d'une pizza.",
+"Attention, je suis en retard !",
+"Je rêve de faire le tour du monde.",
+"Le café du coin est super !",
+"J'ai oublié mon parapluie !",
+"Tu as une tête de futur patron !",
+"Je crois que mon bus est en retard.",
+"Tu connais une bonne série ?",
+"J'ai gagné deux euros au grattage !",
+"Le soleil, ça fait du bien.",
+"J'ai encore oublié ma liste de courses.",
+"Demain, je fais du sport. Promis."
+];
+function makeNPC(x,z,i){
+ const g=new THREE.Group();
+ part(g,null,0,1.02,0,.42,.6,.28,[0xe9a64e,0x50b8bd,0xd86b7b,0x9271cc,0xe7e2d4][i%5]);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),material(0xe9b58e));
+ head.position.y=1.53;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),material([0x4b3025,0x332a22,0x9d6130][i%3]));
+ hair.scale.y=.5;hair.position.y=1.68;g.add(hair);
+ g.position.set(x,0,z);scene.add(g);
+ npcs.push({g,x,z,phase:Math.random()*6,phrase:phrases[i%phrases.length],speed:.2+Math.random()*.2});
+}
+for(let i=0;i<36;i++){
+ let x,z,tries=0;
+ do{x=(Math.random()-.5)*180;z=(Math.random()-.5)*180;tries++}
+ while((blocked(x,z)||Math.hypot(x-player.x,z-player.z)<12)&&tries<100);
+ makeNPC(x,z,i);
+}
+let nearestNPC=null;
+
+// ================= COLLISIONS ET DÉPLACEMENT =================
+function blocked(x,z){
+ for(const b of colliders){
+  if(Math.abs(x-b.x)<b.w/2+.6&&Math.abs(z-b.z)<b.d/2+.6)return true;
+ }
+ return false;
+}
+function move(dx,dz){
+ if(dialogOpen)return;
+ const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+ const speed=.15;
+ const nx=Math.max(-96,Math.min(96,player.x+dx*speed));
+ const nz=Math.max(-96,Math.min(96,player.z+dz*speed));
+ let moved=false;
+ if(!blocked(nx,player.z)){player.x=nx;moved=true}
+ if(!blocked(player.x,nz)){player.z=nz;moved=true}
+ walking=moved;
+ if(moved)direction=Math.atan2(dx,dz);
+ playerGroup.position.set(player.x,0,player.z);
+ playerGroup.rotation.y=direction;
+}
+function findNear(){
+ near=null;let d=9;
+ for(const p of places){
+  const dist=Math.hypot(player.x-p.x,player.z-p.z);
+  if(dist<d){d=dist;near=p}
+ }
+ nearestNPC=null;d=3.5;
+ for(const n of npcs){
+  const dist=Math.hypot(n.g.position.x-player.x,n.g.position.z-player.z);
+  if(dist<d){nearestNPC=n;d=dist}
+ }
+ if(near){
+  $('location').textContent='📍 '+near.name;
+  $('tip').textContent='Appuie sur INTERAGIR : '+near.name;
+ }else if(nearestNPC){
+  $('location').textContent='📍 Quartier animé';
+  $('tip').textContent='Appuie sur INTERAGIR pour parler à un habitant.';
+ }else{
+  $('location').textContent='📍 Quartier résidentiel';
+  $('tip').textContent='Explore les rues, découvre des endroits et rencontre les habitants.';
+ }
+}
+
+// ================= FENÊTRES D'INTERACTION =================
+function setModal(title,desc,actions){
+ dialogOpen=true;
+ $('mtitle').textContent=title;$('mdesc').textContent=desc;
+ const box=$('choices');box.innerHTML='';
+ actions.forEach(a=>{
+  const b=document.createElement('button');b.textContent=a.label;
+  b.disabled=!!a.disabled;
+  b.onclick=()=>{
+   if(a.run)a.run();
+   updateUI();
+   if(!a.keepOpen)closeModal();
+  };
+  box.appendChild(b);
+ });
+ $('modal').classList.add('open');
+}
+function closeModal(){dialogOpen=false;$('modal').classList.remove('open')}
+$('close').onclick=closeModal;
+
+function work(){
+ if(state.energy<20){say('Tu es trop fatigué. Va te reposer !');return}
+ state.energy-=20;state.money+=250;state.job++;gainXP(30);
+ say('💼 Travail terminé : +250 € !');updateUI();
+}
+function buyHouse(){
+ if(state.owned){say('Tu possèdes déjà une maison.');return}
+ if(!pay(2000))return;
+ state.owned=true;state.houses=1;state.items.push('Clés de maison');gainXP(100);
+ say('🏡 Félicitations, tu es propriétaire !');
+}
+function sellHouse(){
+ if(!state.owned){say('Achète d’abord une maison.');return}
+ state.owned=false;state.houses=0;state.money+=2600;gainXP(60);
+ say('Maison revendue : +600 € de bénéfice !');
+}
+function openPlace(p){
+ switch(p.id){
+ case'office':
+ setModal('💼 Bureau','Travaille pour gagner de l’argent. Une journée rapporte 250 €.',[
+ {label:'Travailler (+250 €)',run:work},{label:'Annuler'}]);break;
+ case'agency':
+ setModal('🏠 Agence immobilière','Achète une maison puis revends-la avec un bénéfice.',[
+ {label:'Acheter une maison — 2 000 €',disabled:state.owned||state.money<2000,run:buyHouse},
+ {label:'Revendre ta maison — 2 600 €',disabled:!state.owned,run:sellHouse},
+ {label:'Annuler'}]);break;
+ case'home':
+ setModal('🏡 Maison à vendre','Vis une nouvelle vie et repose-toi ici.',[
+ {label:'Acheter la maison — 2 000 €',disabled:state.owned||state.money<2000,run:buyHouse},
+ {label:'Dormir et récupérer',run:()=>{state.energy=100;state.mood=Math.min(100,state.mood+15);state.days++;say('Nouvelle journée ! Énergie restaurée.')}},
+ {label:'Annuler'}]);break;
+ case'shop':
+ setModal('🛍️ Magasin de vêtements','Change de style avec ton argent virtuel.',[
+ ...[['Bleu',0],['Rouge',1],['Vert',2],['Violet',3]].map(([name,n])=>({
+ label:'👕 T-shirt '+name+' — 80 €',run:()=>{if(pay(80)){state.outfit=n;makePlayer();say('Nouveau look !')}}})),
+ {label:'Annuler'}]);break;
+ case'market':
+ setModal('🛒 Supermarché','Fais tes courses et reprends des forces.',[
+ {label:'🥪 Repas — 20 €',run:()=>{if(pay(20)){state.energy=Math.min(100,state.energy+25);state.mood=Math.min(100,state.mood+5);say('Bon repas !')}}},
+ {label:'🍎 Courses — 45 €',run:()=>{if(pay(45)){state.energy=Math.min(100,state.energy+40);state.items.push('Courses');say('Courses achetées !')}}},
+ {label:'Annuler'}]);break;
+ case'stadium':
+ setModal('⚽ Stade de football','La passion du foot !',[
+ {label:'Jouer un match — 30 €',run:()=>{
+  if(state.energy<25){say('Pas assez d’énergie pour jouer.');return}
+  if(!pay(30))return;
+  state.energy-=25;state.mood=Math.min(100,state.mood+20);state.matches++;
+  const reward=Math.random()<.6?100:20;state.money+=reward;gainXP(40);
+  say('Match terminé ! Récompense : '+fmt(reward));
+ }},
+ {label:'Assister à un match — 50 €',run:()=>{if(pay(50)){state.mood=Math.min(100,state.mood+30);gainXP(15);say('Quel match incroyable !')}}},
+ {label:'Annuler'}]);break;
+ case'gym':
+ setModal('🏋️ Salle de sport','Prends soin de toi.',[
+ {label:'Séance — 20 €',run:()=>{if(state.energy<20){say('Tu es trop fatigué.');return}if(pay(20)){state.energy-=20;state.mood=Math.min(100,state.mood+15);gainXP(25);say('Belle séance !')}}},
+ {label:'Annuler'}]);break;
+ case'cafe':
+ setModal('☕ Café du coin','Un petit café pour se détendre.',[
+ {label:'Boire un café — 8 €',run:()=>{if(pay(8)){state.energy=Math.min(100,state.energy+15);state.mood=Math.min(100,state.mood+10);say('Un café bien mérité !')}}},
+ {label:'Annuler'}]);break;
+ case'cinema':
+ setModal('🎬 Cinéma','Choisis ta séance.',[
+ {label:'Voir un film — 25 €',run:()=>{if(pay(25)){state.mood=Math.min(100,state.mood+25);gainXP(10);say('Le film était génial !')}}},
+ {label:'Annuler'}]);break;
+ case'hospital':
+ setModal('🏥 Hôpital','Tu es en bonne santé !',[
+ {label:'Faire un bilan — 40 €',run:()=>{if(pay(40)){state.energy=100;state.mood=100;say('Tu te sens en pleine forme !')}}},
+ {label:'Annuler'}]);break;
+ case'school':
+ setModal('🏫 École','Apprends des choses pour gagner de l’expérience.',[
+ {label:'Suivre un cours — 50 €',run:()=>{if(pay(50)){gainXP(55);say('Cours terminé : tu as progressé !')}}},
+ {label:'Annuler'}]);break;
+ case'police':
+ setModal('🚓 Commissariat','Tout va bien dans le quartier.',[
+ {label:'Demander des informations',run:()=>say('La ville est calme aujourd’hui.')},{label:'Annuler'}]);break;
+ case'restaurant':
+ setModal('🍕 Restaurant','Fais une pause gourmande.',[
+ {label:'Repas du jour — 35 €',run:()=>{if(pay(35)){state.energy=Math.min(100,state.energy+35);state.mood=Math.min(100,state.mood+15);say('Un excellent repas !')}}},
+ {label:'Annuler'}]);break;
+ case'park':
+ setModal('🌳 Parc municipal','Un coin de nature pour souffler.',[
+ {label:'Se promener gratuitement',run:()=>{state.mood=Math.min(100,state.mood+15);say('La promenade te fait du bien !');gainXP(5)}},
+ {label:'Annuler'}]);break;
+ case'garage':
+ setModal('🚗 Garage automobile','Achète ta première voiture.',[
+ {label:'Acheter une voiture — 3 000 €',disabled:state.car||state.money<3000,run:()=>{if(pay(3000)){state.car=true;state.items.push('Voiture');say('Tu as acheté une voiture !')}}},
+ {label:'Annuler'}]);break;
+ case'library':
+ setModal('📚 Bibliothèque','Un peu de lecture pour progresser.',[
+ {label:'Lire un livre gratuitement',run:()=>{gainXP(15);state.mood=Math.min(100,state.mood+5);say('Tu as appris quelque chose !')}},
+ {label:'Annuler'}]);break;
+ }
+ updateUI();
+}
+function interact(){
+ if(dialogOpen)return;
+ if(near){openPlace(near);return}
+ if(nearestNPC){
+  setModal('🧑‍🤝‍🧑 Un habitant','« '+nearestNPC.phrase+' »',[
+   {label:'👋 Dire bonjour',run:()=>{state.mood=Math.min(100,state.mood+3);gainXP(2);say('Vous avez discuté quelques instants.')}},
+   {label:'💬 Discuter de la ville',run:()=>say('La ville a plein de choses à découvrir !')},
+   {label:'Annuler'}]);return;
+ }
+ say('Approche-toi d’un bâtiment ou d’un habitant !');
+}
+$('act').onclick=interact;
+$('phone').onclick=()=>setModal('📱 Mon téléphone','Voici le résumé de ta vie.',[
+ {label:'💰 Argent : '+fmt(state.money),disabled:true},
+ {label:'🏠 Maisons : '+state.houses,disabled:true},
+ {label:'⚽ Matchs joués : '+state.matches,disabled:true},
+ {label:'💼 Journées travaillées : '+state.job,disabled:true},
+ {label:'📅 Jour : '+state.days,disabled:true},
+ {label:'💾 Sauvegarder',run:()=>{save();say('Partie sauvegardée !')}},
+ {label:'Annuler'}]);
+$('look').onclick=()=>setModal('👕 Ton style','Choisis une tenue.',[
+ ...[['Bleu',0],['Rouge',1],['Vert',2],['Violet',3]].map(([name,n])=>({
+ label:'T-shirt '+name+' — 80 €',run:()=>{if(pay(80)){state.outfit=n;makePlayer();say('Nouveau look !')}}})),
+ {label:'Annuler'}]);
+
+// ================= JOYSTICK ANALOGIQUE =================
+const joy=$('joystick'),knob=$('joyknob');
+let joyX=0,joyY=0,joyActive=false;
+function resetJoy(){joyActive=false;joyX=0;joyY=0;knob.style.transform='translate(0px,0px)'}
+function setJoy(e){
+ const r=joy.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2);
+ let dy=e.clientY-(r.top+r.height/2);
+ const max=r.width*.31;
+ const len=Math.hypot(dx,dy);
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ joyX=dx/max;joyY=dy/max;
+ knob.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+joy.addEventListener('pointerdown',e=>{
+ e.preventDefault();joyActive=true;
+ joy.setPointerCapture(e.pointerId);setJoy(e);
+});
+joy.addEventListener('pointermove',e=>{if(joyActive){e.preventDefault();setJoy(e)}});
+joy.addEventListener('pointerup',resetJoy);
+joy.addEventListener('pointercancel',resetJoy);
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ keys[k]=true;
+ if((k==='e'||k==='enter')&&!e.repeat)interact();
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+// ================= MINI-CARTE =================
+const map=$('mapcanvas'),mc=map.getContext('2d');
+function drawMap(){
+ mc.clearRect(0,0,160,160);mc.fillStyle='#4b8c50';mc.fillRect(0,0,160,160);
+ mc.fillStyle='#858b91';
+ for(let i=0;i<160;i+=24){mc.fillRect(i-3,0,7,160);mc.fillRect(0,i-3,160,7)}
+ mc.fillStyle='#d5c7a2';
+ for(let i=0;i<160;i+=24){mc.fillRect(i-6,0,2,160);mc.fillRect(0,i-6,160,2)}
+ for(const p of places){
+  const x=80+p.x*.72,z=80+p.z*.72;
+  mc.fillStyle=p.id==='stadium'?'#65f19b':'#f8e0a2';
+  mc.fillRect(x-2,z-2,5,5);
+ }
+ mc.fillStyle='#ff5858';mc.beginPath();
+ mc.arc(80+player.x*.72,80+player.z*.72,4,0,Math.PI*2);mc.fill();
+}
+
+// ================= ANIMATION, CAMÉRA ET LUMIÈRE =================
+const clock3=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock3.getDelta(),.05);
+ elapsed+=dt;
+ let dx=0,dz=0;
+ if(keys.arrowleft||keys.q||keys.a)dx--;
+ if(keys.arrowright||keys.d)dx++;
+ if(keys.arrowup||keys.z||keys.w)dz--;
+ if(keys.arrowdown||keys.s)dz++;
+ dx+=joyX;dz+=joyY;
+ if(dx||dz)move(dx,dz);else walking=false;
+ if(walking){
+  walkTime+=dt*12;
+  bodyParts.legPivotL.rotation.x=Math.sin(walkTime)*.65;
+  bodyParts.legPivotR.rotation.x=-Math.sin(walkTime)*.65;
+  bodyParts.armPivotL.rotation.x=-Math.sin(walkTime)*.5;
+  bodyParts.armPivotR.rotation.x=Math.sin(walkTime)*.5;
+  bodyParts.torso.position.y=.9+Math.abs(Math.sin(walkTime*2))*.035;
+  bodyParts.head.rotation.z=Math.sin(walkTime)*.025;
+ }else{
+  const t=elapsed;
+  bodyParts.legPivotL.rotation.x*=.75;
+  bodyParts.legPivotR.rotation.x*=.75;
+  bodyParts.armPivotL.rotation.x*=.75;
+  bodyParts.armPivotR.rotation.x*=.75;
+  bodyParts.torso.position.y=.9+Math.sin(t*2)*.012;
+  bodyParts.head.rotation.z=Math.sin(t*1.3)*.025;
+ }
+ // Habitants : promenades et petites animations
+ for(const n of npcs){
+  const t=elapsed*.35+n.phase;
+  n.g.position.x=n.x+Math.sin(t)*.85;
+  n.g.position.z=n.z+Math.cos(t)*.85;
+  n.g.rotation.y=Math.atan2(Math.cos(t),-Math.sin(t));
+  n.g.position.y=Math.abs(Math.sin(elapsed*5+n.phase))*.025;
+ }
+ // Caméra qui suit le personnage avec douceur
+ const target=new THREE.Vector3(player.x,0,player.z);
+ const camTarget=new THREE.Vector3(player.x,17,player.z+22);
+ camera.position.lerp(camTarget,.075);
+ camera.lookAt(target.x,target.y+1,target.z);
+ // Ciel qui évolue doucement au fil de la journée
+ clock=(10+elapsed/120)%24;
+ const night=clock<6||clock>20;
+ sun.intensity=night?.25:2.4;
+ scene.background.set(night?0x182b4b:0x9edbff);
+ scene.fog.color.set(night?0x243b59:0x9edbff);
+ renderer.toneMappingExposure=night?.8:1.18;
+ const hh=Math.floor(clock),mm=Math.floor((clock%1)*60);
+ $('location').title='Heure du jeu : '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+ renderer.render(scene,camera);
+ drawMap();
+}
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
+findNear();animate();
+setInterval(()=>{state.energy=Math.min(100,state.energy+.3);state.mood=Math.max(0,Math.min(100,state.mood+.1));updateUI()},6000);
+setInterval(save,30000);
+window.addEventListener('beforeunload',save);
+})();
+</script>
+</body>
+</html>
